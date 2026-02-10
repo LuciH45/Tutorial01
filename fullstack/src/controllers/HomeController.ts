@@ -1,5 +1,9 @@
 import type { Request, Response } from 'express';
 
+import { books } from '../data/Books.js';
+
+import { Book } from '../models/Book.js';
+
 export class HomeController {
 
     static index(req: Request, res: Response): void {
@@ -28,4 +32,5 @@ export class HomeController {
 
         res.render('home/contact', { viewData: viewData })
     }
+
 }
