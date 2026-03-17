@@ -1,5 +1,5 @@
 <script setup lang="ts">
-  import { RouterLink, RouterView } from 'vue-router';
+import { RouterLink, RouterView } from 'vue-router';
 </script>
 
 <template>
@@ -42,8 +42,8 @@
               <i class="fas fa-book mr-3"></i>
               <span>Books</span>
             </RouterLink>
-            </nav>
-          </div>
+          </nav>
+        </div>
 
         <div class="w-full p-6 border-t border-gray-700 mt-auto">
           <div class="flex items-center">
