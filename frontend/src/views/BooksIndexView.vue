@@ -1,23 +1,18 @@
 <script setup lang="ts">
-import { BookService } from '@/services/BookService.js';
-import OtherService from '@/services/OtherService.js';
 import { ref, watch } from 'vue';
+import { BookService } from '@/services/BookService.js';
+import { CurrencyFormatter } from '@/utils/CurrencyFormatter';
+
 const books = BookService.getBooks();
 const filteredBooks = ref(books);
 
 // selectors
-const selectorCategories = OtherService.getUniqueBookCategories();
+const selectorCategories = BookService.getUniqueBookCategories();
 const selectedCategory = ref('');
 
 // functions
-function formatToCOP(price: number): string {
-  const formatter = new Intl.NumberFormat('es-CO', {
-    style: 'currency',
-    currency: 'COP',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  });
-  return formatter.format(price).replace(/^\s*\$\s?/, '');
+function deleteLastBook() {
+  BookService.deleteLastBook();
 }
 
 // watchers
@@ -37,9 +32,14 @@ watch(selectedCategory, (newCategory) => {
         <RouterLink
           to="/books/create"
           class="inline-block bg-blue-600 text-white font-semibold px-5 py-2 rounded hover:bg-blue-700 transition"
+          >+ Add Book</RouterLink
         >
-          + Add Book
-        </RouterLink>
+        <button
+          class="inline-block bg-red-600 text-white font-semibold px-5 py-2 ml-4 rounded hover:bg-blue-700 transition"
+          @click="deleteLastBook"
+        >
+          Delete Book
+        </button>
       </div>
 
       <div class="flex justify-end mb-6">
@@ -48,7 +48,6 @@ watch(selectedCategory, (newCategory) => {
           class="w-full border border-gray-300 rounded py-2 px-3 focus:outline-none focus:ring focus:border-blue-300"
         >
           <option value="">All Categories</option>
-
           <option v-for="category in selectorCategories" :key="category" :value="category">
             {{ category }}
           </option>
@@ -91,7 +90,9 @@ watch(selectedCategory, (newCategory) => {
             <div class="bg-gray-50 rounded-lg p-3 mb-4">
               <div class="flex justify-between text-sm">
                 <span class="text-gray-600">Price:</span>
-                <span class="font-semibold">${{ formatToCOP(book.price) }} COP</span>
+                <span class="font-semibold"
+                  >${{ CurrencyFormatter.formatToCOP(book.price) }} COP</span
+                >
               </div>
             </div>
 
