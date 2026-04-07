@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import type { CreateReviewDTO } from '@/dtos/CreateReviewDTO';
-import { DateFormatter } from '@/utils/DateFormatter';
+import { onMounted, ref } from 'vue';
 import { ReviewService } from '@/services/ReviewService.js';
+import type { ReviewInterface } from '@/interfaces/ReviewInterface.js';
 
 const props = defineProps<{
   bookId: number;
 }>();
 
-const reviews = computed(() => ReviewService.getReviewsByBookId(props.bookId));
+const reviews = ref<ReviewInterface[]>([]);
 
 const form = ref({
   rating: 5,
@@ -18,22 +17,41 @@ const form = ref({
 
 const isSubmitting = ref(false);
 
-function submitReview() {
+async function submitReview() {
   if (!form.value.comment.trim()) return;
+
   isSubmitting.value = true;
 
-  const newReview: CreateReviewDTO = {
+  await ReviewService.createReview({
     bookId: props.bookId,
     rating: Math.min(5, Math.max(1, form.value.rating)),
     comment: form.value.comment.trim(),
     author: form.value.author.trim() || undefined,
-  };
-
-  ReviewService.createReview(newReview);
+  });
 
   form.value = { rating: 5, comment: '', author: '' };
   isSubmitting.value = false;
+
+  getReviews();
 }
+
+function formatDate(iso?: string): string {
+  if (!iso) return '';
+
+  return new Date(iso).toLocaleDateString('es-CO', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+async function getReviews() {
+  reviews.value = await ReviewService.getReviewsByBookId(props.bookId);
+}
+
+onMounted(() => {
+  getReviews();
+});
 </script>
 
 <template>
@@ -43,20 +61,30 @@ function submitReview() {
     <!-- Create review form -->
     <div class="bg-gray-50 rounded-lg p-4 border border-gray-200">
       <h4 class="text-sm font-medium text-gray-700 mb-3">Add a review</h4>
+
       <form @submit.prevent="submitReview" class="space-y-3">
         <div>
-          <label for="rating" class="block text-sm text-gray-600 mb-1">Rating</label>
+          <label for="rating" class="block text-sm text-gray-600 mb-1">
+            Rating
+          </label>
+
           <select
             id="rating"
             v-model.number="form.rating"
             class="w-full border border-gray-300 rounded py-2 px-3 focus:outline-none focus:ring focus:border-blue-300"
             required
           >
-            <option v-for="n in 5" :key="n" :value="n">{{ n }} star{{ n > 1 ? 's' : '' }}</option>
+            <option v-for="n in 5" :key="n" :value="n">
+              {{ n }} star{{ n > 1 ? 's' : '' }}
+            </option>
           </select>
         </div>
+
         <div>
-          <label for="comment" class="block text-sm text-gray-600 mb-1">Comment</label>
+          <label for="comment" class="block text-sm text-gray-600 mb-1">
+            Comment
+          </label>
+
           <textarea
             id="comment"
             v-model="form.comment"
@@ -66,8 +94,12 @@ function submitReview() {
             required
           />
         </div>
+
         <div>
-          <label for="author" class="block text-sm text-gray-600 mb-1">Your name (optional)</label>
+          <label for="author" class="block text-sm text-gray-600 mb-1">
+            Your name (optional)
+          </label>
+
           <input
             id="author"
             v-model="form.author"
@@ -76,6 +108,7 @@ function submitReview() {
             placeholder="Name"
           />
         </div>
+
         <button
           type="submit"
           :disabled="isSubmitting || !form.comment.trim()"
@@ -94,16 +127,27 @@ function submitReview() {
         class="bg-white rounded-lg border border-gray-200 p-4 shadow-sm"
       >
         <div class="flex items-center justify-between gap-2 mb-2">
-          <span class="font-medium text-gray-800">{{ review.author || 'Anonymous' }}</span>
-          <span class="text-amber-500 text-sm" :title="`${review.rating} stars`">
+          <span class="font-medium text-gray-800">
+            {{ review.author || 'Anonymous' }}
+          </span>
+
+          <span
+            class="text-amber-500 text-sm"
+            :title="`${review.rating} stars`"
+          >
             {{ '★'.repeat(review.rating) }}{{ '☆'.repeat(5 - review.rating) }}
           </span>
         </div>
-        <p class="text-gray-600 text-sm whitespace-pre-wrap">{{ review.comment }}</p>
+
+        <p class="text-gray-600 text-sm whitespace-pre-wrap">
+          {{ review.comment }}
+        </p>
+
         <p v-if="review.createdAt" class="text-gray-400 text-xs mt-2">
-          {{ DateFormatter.formatDate(review.createdAt) }}
+          {{ formatDate(review.createdAt) }}
         </p>
       </li>
+
       <li v-if="reviews.length === 0" class="text-gray-500 text-sm py-4">
         No reviews yet. Be the first to review!
       </li>
